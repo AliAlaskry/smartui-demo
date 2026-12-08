@@ -439,7 +439,7 @@ const VIEWS = {
       <div class="card"><h3>${t('Several canvases')}</h3><p>${t('Each canvas has its own configuration; profiles are shared by the whole project.')}</p></div>
       <div class="card"><h3>${t('Prefabs')}</h3><p>${t('Popups and other prefabs spawned at runtime get the right layout for the current screen as soon as they appear.')}</p></div>
     </div>
-    <div class="row" style="justify-content:center">${S.fb.sent ? `<span class="y">✔ ${t('Thanks for your feedback!')}</span>` : `<button class="pri" data-survey="1">${t('Give feedback')}</button>`}
+    <div class="row" style="justify-content:center">${S.fb.sent ? `<span class="y">✔ ${t('Thanks for your feedback!')}</span><button data-survey="1">${t('Edit your feedback')}</button>` : `<button class="pri" data-survey="1">${t('Give feedback')}</button>`}
     ${other ? `<button data-problem="${other}">${tf('Solve problem {id}: {title}', { id: other, title: t(PROBLEMS[other].title) })}</button>` : ''}<button data-go="choose">${t('All problems')}</button></div></div>`;
   }
 };
@@ -477,8 +477,8 @@ function render() {
   applyLanguage();
   $('#badge').textContent = t('Concept prototype — for feedback');
   $('#lang').textContent = lang === 'ar' ? 'English' : 'عربي';
-  $('#fb').textContent = t('Give feedback');
-  $('#fb').style.display = S.fb.sent || S.screen === 'intro' ? 'none' : '';
+  $('#fb').textContent = S.fb.sent ? t('Edit your feedback') : t('Give feedback');
+  $('#fb').style.display = S.screen === 'intro' ? 'none' : '';
   const i = SCREENS.indexOf(S.screen);
   $('#steps').innerHTML = SCREENS.map((s, j) => `<i class="${j === i ? 'on' : j < i ? 'done' : ''}">${t(SCREEN_NAMES[s])}</i>`).join('');
   $('#app').innerHTML = VIEWS[S.screen]();
@@ -589,15 +589,20 @@ const store = {
   get: (k, d) => { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } },
   set: (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { } }
 };
-const SESSION = (() => {
-  try { let id = sessionStorage.getItem('smartui-session'); if (!id) { id = Math.random().toString(36).slice(2) + Date.now().toString(36); sessionStorage.setItem('smartui-session', id); } return id; }
-  catch (e) { return 'x' + Date.now().toString(36); }
+// One id per browser, kept across visits, so a visitor can edit their answers instead of adding new ones.
+const RESPONDENT = (() => {
+  let id = store.get('smartui-respondent', null);
+  if (!id) { id = Math.random().toString(36).slice(2) + Date.now().toString(36); store.set('smartui-respondent', id); }
+  return id;
 })();
-S.fb = { step: 0, rating: 0, suggestions: '', fair: null, why: '', price: '', email: '', consent: false, website: '', sending: false, sent: store.get('smartui-feedback-sent', false), error: '', autoShown: false };
+const ANSWER_KEYS = ['rating', 'suggestions', 'fair', 'why', 'price', 'email', 'consent'];
+S.fb = Object.assign({ step: 0, rating: 0, suggestions: '', fair: null, why: '', price: '', email: '', consent: false, website: '', error: '', autoShown: false, done: false },
+  store.get('smartui-feedback-answers', {}));
+S.fb.sent = !!store.get('smartui-feedback-answers', null);
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 $('#fb').onclick = openSurvey;
 
-function openSurvey() { S.fb.step = 0; S.fb.error = ''; renderSurvey(); }
+function openSurvey() { S.fb.step = 0; S.fb.error = ''; S.fb.done = false; renderSurvey(); }
 function closeSurvey() { closeModal(); render(); }
 
 function surveyStep() {
@@ -623,7 +628,7 @@ function surveyStep() {
 function renderSurvey() {
   const f = S.fb, last = 3, back = lang === 'ar' ? '→' : '←', next = lang === 'ar' ? '←' : '→';
   if (f.done) {
-    showModal(`<div class="survey"><div class="card center"><h3>${t('Thank you!')}</h3><p>${t('Your feedback shapes what gets built first.')}</p><button class="pri" id="fbClose">${t('Close')}</button></div></div>`);
+    showModal(`<div class="survey"><div class="card center"><h3>${t('Thank you!')}</h3><p>${t('Your feedback shapes what gets built first.')}</p><p class="why">${t('You can change your answers any time with the “Edit your feedback” button.')}</p><button class="pri" id="fbClose">${t('Close')}</button></div></div>`);
     $('#fbClose').onclick = closeSurvey;
     return;
   }
@@ -633,7 +638,7 @@ function renderSurvey() {
     ${surveyStep()}
     ${f.error ? `<div class="err">${f.error}</div>` : ''}
     <div class="nav"><div>${f.step > 0 ? `<button id="fbBack">${back} ${t('Back')}</button>` : ''}</div>
-    <div>${f.step < last ? `<button class="pri" id="fbNext" ${canNext ? '' : 'disabled'}>${t('Next')} ${next}</button>` : `<button class="pri" id="fbSend" ${f.sending ? 'disabled' : ''}>${f.sending ? t('Sending…') : t('Send feedback')}</button>`}</div></div>
+    <div>${f.step < last ? `<button class="pri" id="fbNext" ${canNext ? '' : 'disabled'}>${t('Next')} ${next}</button>` : `<button class="pri" id="fbSend">${f.sent ? t('Update feedback') : t('Send feedback')}</button>`}</div></div>
   </div></div>`);
   const on = (id, ev, fn) => { const e = document.getElementById(id); if (e) e[ev] = fn; };
   document.querySelectorAll('[data-star]').forEach(b => b.onclick = () => { f.rating = +b.dataset.star; f.error = ''; renderSurvey(); });
@@ -656,32 +661,47 @@ function renderSurvey() {
 
 const toNumber = v => parseFloat(String(v).replace(/[٠-٩]/g, c => '٠١٢٣٤٥٦٧٨٩'.indexOf(c)).replace(',', '.'));
 
-async function sendFeedback() {
+function sendFeedback() {
   const f = S.fb;
   if (f.email && !EMAIL_RE.test(f.email)) { f.error = t('Please enter a valid email, or leave it empty.'); return renderSurvey(); }
   if (f.email && !f.consent) { f.error = t('Tick the box so we may email you at launch, or leave the email empty.'); return renderSurvey(); }
+  if (!CFG.feedbackUrl) { f.error = t('The feedback service is not connected yet.'); return renderSurvey(); }
   const payload = {
     rating: f.rating, suggestions: f.suggestions, priceShown: CFG.priceShown, priceFair: f.fair,
     why: f.fair === 'no' ? f.why : '', suggestedPrice: f.fair === 'no' && f.price !== '' ? toNumber(f.price) : '',
-    email: f.email, consent: !!(f.email && f.consent), solved: [...S.solved].sort(), lang, session: SESSION, website: f.website
+    email: f.email, consent: !!(f.email && f.consent), solved: [...S.solved].sort(), lang, respondent: RESPONDENT, website: f.website
   };
-  if (!CFG.feedbackUrl) { f.error = t('The feedback service is not connected yet.'); return renderSurvey(); }
-  f.sending = true; f.error = ''; renderSurvey();
-  try {
-    const res = await fetch(CFG.feedbackUrl, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(payload) });
-    const out = await res.json();
-    if (out.ok || out.error === 'duplicate') {
-      f.sent = true; f.done = true; store.set('smartui-feedback-sent', true); store.set('smartui-feedback-pending', null);
-    } else {
-      f.error = out.error === 'email' ? t('Please enter a valid email, or leave it empty.') : t('Something in the answers was not accepted. Please check them and try again.');
-    }
-  } catch (e) {
-    store.set('smartui-feedback-pending', payload);
-    f.error = t('Could not send. Check your connection and press Send again.');
-  }
-  f.sending = false; renderSurvey();
-  if (f.sent) render();
+  // The visitor never waits for Google: thank them now and deliver in the background.
+  const answers = {}; ANSWER_KEYS.forEach(k => answers[k] = f[k]);
+  store.set('smartui-feedback-answers', answers);
+  store.set('smartui-feedback-pending', payload);
+  f.sent = true; f.done = true; f.error = '';
+  renderSurvey(); render();
+  deliverPending();
 }
+
+// Sends the saved response, if any. Kept until the server accepts it, so a failed send is retried on the next visit.
+let delivering = false;
+async function deliverPending() {
+  const payload = store.get('smartui-feedback-pending', null);
+  if (!payload || !CFG.feedbackUrl || delivering) return;
+  delivering = true;
+  try {
+    const res = await fetch(CFG.feedbackUrl, { method: 'POST', keepalive: true, headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(payload) });
+    const out = await res.json();
+    if (out.ok) { if (JSON.stringify(store.get('smartui-feedback-pending', null)) === JSON.stringify(payload)) store.set('smartui-feedback-pending', null); }
+    else if (out.error === 'too_fast') setTimeout(deliverPending, 11000);
+    else store.set('smartui-feedback-pending', null); // rejected by the server checks: resending would not help
+  } catch (e) {
+    // Offline or blocked: keep it for the next visit.
+  } finally {
+    delivering = false;
+    // A newer edit may have been saved while this one was on its way.
+    const next = store.get('smartui-feedback-pending', null);
+    if (next && JSON.stringify(next) !== JSON.stringify(payload)) setTimeout(deliverPending, 11000);
+  }
+}
+deliverPending();
 
 function showModal(html) { $('#modal').innerHTML = `<div class="modal">${html}</div>`; }
 function closeModal() { $('#modal').innerHTML = ''; }
