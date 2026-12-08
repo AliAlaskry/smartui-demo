@@ -1,0 +1,67 @@
+<!doctype html>
+<!-- Source of og-image.png (1200x630). Render: see og/README.md -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<style>
+*{box-sizing:border-box;margin:0}
+html,body{width:1200px;height:630px;overflow:hidden}
+body{font-family:"Segoe UI",system-ui,sans-serif;color:#e6e8ee;background:radial-gradient(circle at 78% 30%,#1d2b4a 0,#0f1115 55%);position:relative}
+.grid{position:absolute;inset:0;background-image:linear-gradient(#ffffff07 1px,transparent 1px),linear-gradient(90deg,#ffffff07 1px,transparent 1px);background-size:40px 40px}
+.left{position:absolute;left:70px;top:78px;width:520px}
+.logo{font-size:40px;font-weight:800;letter-spacing:-.5px}.logo span{color:#4f8cff}
+h1{font-size:60px;line-height:1.05;font-weight:800;margin-top:34px;letter-spacing:-1px}
+h1 em{font-style:normal;color:#4f8cff}
+p{font-size:25px;color:#9aa3b2;margin-top:24px;line-height:1.35}
+.badge{position:absolute;left:70px;bottom:64px;font-size:21px;font-weight:600;color:#f5b041;border:2px solid #f5b041;border-radius:30px;padding:8px 22px}
+.dev{position:absolute;background:#0b0d12;border:5px solid #3a4150;border-radius:22px;box-shadow:0 20px 50px #000a;overflow:hidden}
+.dev .tag{position:absolute;left:50%;transform:translateX(-50%);bottom:-34px;font-size:15px;color:#9aa3b2;white-space:nowrap}
+.b{position:absolute}
+.game{background:linear-gradient(135deg,#1c4a3a,#14324a);border-radius:6px}
+.joy{background:radial-gradient(circle,#4a5f88 30%,#26324a 32%);border-radius:50%}
+.fire{background:#b0344a;border-radius:50%}.jump{background:#2f6fa3;border-radius:50%}
+.hp{background:linear-gradient(90deg,#d9473a 70%,#3b1a1a 70%);border-radius:3px}
+.pause{background:#4a5264;border-radius:6px}
+.label{position:absolute;font-size:14px;color:#9aa3b2}
+</style>
+</head>
+<body>
+<div class="grid"></div>
+<div class="left">
+  <div class="logo">Smart<span>UI</span></div>
+  <h1>One Unity UI.<br><em>Every screen.</em><br>No code.</h1>
+  <p>Record a different layout for each screen — just move things in the scene.</p>
+</div>
+<div class="badge">Interactive demo · Early prototype</div>
+
+<!-- Tablet (landscape): controls stay thumb-sized -->
+<div class="dev" style="left:640px;top:40px;width:500px;height:330px">
+  <div class="b hp" style="left:26px;top:20px;width:130px;height:14px"></div>
+  <div class="b pause" style="left:448px;top:16px;width:26px;height:26px"></div>
+  <div class="b game" style="left:120px;top:52px;width:260px;height:232px"></div>
+  <div class="b joy" style="left:22px;top:214px;width:78px;height:78px"></div>
+  <div class="b jump" style="left:404px;top:150px;width:50px;height:50px"></div>
+  <div class="b fire" style="left:398px;top:214px;width:62px;height:62px"></div>
+</div>
+
+<!-- Phone (landscape) -->
+<div class="dev" style="left:610px;top:450px;width:300px;height:142px">
+  <div class="b hp" style="left:16px;top:8px;width:70px;height:8px"></div>
+  <div class="b pause" style="left:268px;top:6px;width:16px;height:16px"></div>
+  <div class="b game" style="left:80px;top:24px;width:140px;height:108px"></div>
+  <div class="b joy" style="left:14px;top:80px;width:52px;height:52px"></div>
+  <div class="b jump" style="left:236px;top:44px;width:32px;height:32px"></div>
+  <div class="b fire" style="left:236px;top:86px;width:42px;height:42px"></div>
+</div>
+
+<!-- Phone (portrait): controls move below the game -->
+<div class="dev" style="left:960px;top:356px;width:160px;height:252px">
+  <div class="b hp" style="left:10px;top:18px;width:62px;height:8px"></div>
+  <div class="b pause" style="left:126px;top:14px;width:16px;height:16px"></div>
+  <div class="b game" style="left:8px;top:40px;width:134px;height:118px"></div>
+  <div class="b joy" style="left:8px;top:172px;width:52px;height:52px"></div>
+  <div class="b jump" style="left:70px;top:184px;width:30px;height:30px"></div>
+  <div class="b fire" style="left:106px;top:176px;width:40px;height:40px"></div>
+</div>
+</body>
+</html>
